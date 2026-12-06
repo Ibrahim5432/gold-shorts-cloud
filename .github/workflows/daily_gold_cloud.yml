@@ -1,11 +1,16 @@
 name: Daily Gold Shorts Cloud Publisher (Turkey & Syria)
 
 on:
-  # يتم التشغيل الدقيق عبر cron-job.org (12:00 تركيا، 13:00 سوريا، 13:25 و14:25 تعويض) بدون تأخير مؤقت GitHub
+  # جدول زمني دائم مدمج في GitHub (يعمل للأبد مجاناً حتى لو انتهت صلاحية أي توكن خارجي — بتوقيت UTC = إسطنبول - 3 ساعات)
+  schedule:
+    - cron: '5 9 * * *'    # 12:05 إسطنبول (تركيا)
+    - cron: '5 10 * * *'   # 13:05 إسطنبول (سوريا)
+    - cron: '5 16 * * *'   # 19:05 إسطنبول (الشورتس الإضافي)
+  # ويتم التشغيل الفوري أيضاً عبر cron-job.org (12:00 تركيا، 13:00 سوريا، 19:00 إضافي، 13:25 و14:25 تعويض)
   workflow_dispatch:
     inputs:
       country:
-        description: 'اختر الفيديو المراد نشره الآن (auto / both / turkey / syria / turkey_tiktok / syria_tiktok / tiktok_only / check)'
+        description: 'اختر الفيديو المراد نشره الآن (auto / both / turkey / syria / bonus / turkey_tiktok / syria_tiktok / tiktok_only / check)'
         required: true
         default: 'auto'
         type: choice
@@ -14,6 +19,7 @@ on:
           - both
           - turkey
           - syria
+          - bonus
           - turkey_tiktok
           - syria_tiktok
           - tiktok_only
@@ -63,7 +69,7 @@ jobs:
           "tt_method=$ttMethod" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
           if ($env:GITHUB_EVENT_NAME -eq "workflow_dispatch" -and $env:MANUAL_COUNTRY -ne "auto") {
             $mc = $env:MANUAL_COUNTRY
-            $needYt = ($mc -in @("both", "turkey", "syria"))
+            $needYt = ($mc -in @("both", "turkey", "syria", "bonus"))
             $needTt = ($mc -in @("both", "turkey", "syria", "turkey_tiktok", "syria_tiktok", "tiktok_only", "check"))
             Write-Host "🔧 Manual dispatch ($mc): need_yt=$needYt, need_tt=$needTt, tt_method=$ttMethod, has_ts=$hasTs"
             "should_run=true" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
@@ -76,6 +82,18 @@ jobs:
           $hour = $now.Hour
           $trYt = $false; $trTt = $false
           $syYt = $false; $syTt = $false
+          $bonusYt = $false
+          $bonusEnabled = $true
+          $bonusHour = 19
+          if (Test-Path "config.yaml") {
+            $cfgTxt = Get-Content "config.yaml" -Raw -Encoding UTF8
+            if ($cfgTxt -match 'bonus_shorts:\s*(?:\r?\n\s+[^\r\n]+)*?\r?\n\s+enabled:\s*(true|false)') {
+              $bonusEnabled = ($Matches[1].ToLower() -eq "true")
+            }
+            if ($cfgTxt -match 'publish_hour:\s*(\d+)') {
+              $bonusHour = [int]$Matches[1]
+            }
+          }
           if (Test-Path "published_history.json") {
             try {
               $hist = Get-Content "published_history.json" -Raw -Encoding UTF8 | ConvertFrom-Json
@@ -85,13 +103,15 @@ jobs:
                 $trTt = if ($d.PSObject.Properties.Name -contains "turkey_tt") { [bool]$d.turkey_tt } else { [bool]$d.turkey }
                 $syYt = if ($d.PSObject.Properties.Name -contains "syria_yt")  { [bool]$d.syria_yt }  else { [bool]$d.syria }
                 $syTt = if ($d.PSObject.Properties.Name -contains "syria_tt")  { [bool]$d.syria_tt }  else { [bool]$d.syria }
+                $bonusYt = if ($d.PSObject.Properties.Name -contains "bonus_yt") { [bool]$d.bonus_yt } else { $false }
               }
             } catch {}
           }
-          $needYt = (($hour -ge 12) -and (-not $trYt)) -or (($hour -ge 13) -and (-not $syYt))
+          $needBonusYt = $bonusEnabled -and ($hour -ge $bonusHour) -and (-not $bonusYt)
+          $needYt = (($hour -ge 12) -and (-not $trYt)) -or (($hour -ge 13) -and (-not $syYt)) -or $needBonusYt
           $needTt = (($hour -ge 12) -and (-not $trTt)) -or (($hour -ge 13) -and (-not $syTt))
           if ($needYt -or $needTt) {
-            Write-Host "✅ Publishing needed ($today Hour=$hour, tt_method=$ttMethod): need_yt=$needYt (TR=$trYt, SY=$syYt) | need_tt=$needTt (TR=$trTt, SY=$syTt)"
+            Write-Host "✅ Publishing needed ($today Hour=$hour, tt_method=$ttMethod): need_yt=$needYt (TR=$trYt, SY=$syYt, BONUS=$bonusYt) | need_tt=$needTt (TR=$trTt, SY=$syTt)"
             "should_run=true" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
             "need_yt=$($needYt.ToString().ToLower())" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
             "need_tt=$($needTt.ToString().ToLower())" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
@@ -206,6 +226,10 @@ jobs:
             if ($env:MANUAL_COUNTRY -eq "syria" -or $env:MANUAL_COUNTRY -eq "both") {
               Write-Host "🇸🇾▶ Running Syria YouTube + Telegram..."
               python make_syria_gold_short.py --platform youtube
+            }
+            if ($env:MANUAL_COUNTRY -eq "bonus") {
+              Write-Host "✨▶ Running Bonus Value YouTube Short..."
+              python make_gold_tips_short.py
             }
           } else {
             Write-Host "🤖▶ Running Smart Daily YouTube + Telegram..."
