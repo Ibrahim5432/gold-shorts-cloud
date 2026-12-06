@@ -413,9 +413,9 @@
     "turkey_yt_time": "12:48:05",
     "turkey_yt_url": "https://youtube.com/shorts/03giRAL0lFg",
     "turkey_tg_msg_id": 26,
-    "turkey_tt": false,
-    "turkey": false,
-    "turkey_time": "13:26:32",
+    "turkey_tt": true,
+    "turkey": true,
+    "turkey_time": "13:50:58",
     "syria_prices": {
       "date": "2026/12/06",
       "24k": 18970.0,
@@ -428,8 +428,12 @@
     "syria_yt_time": "13:01:36",
     "syria_yt_url": "https://youtube.com/shorts/4219rP0_naY",
     "syria_tg_msg_id": 27,
-    "syria_tt": false,
-    "syria": false,
-    "syria_time": "13:26:56"
+    "syria_tt": true,
+    "syria": true,
+    "syria_time": "13:53:02",
+    "turkey_tt_time": "13:50:58",
+    "turkey_tt_url": "https://tiktok.com/@as3aral/video/7716140936861977862",
+    "syria_tt_time": "13:53:02",
+    "syria_tt_url": "https://tiktok.com/@as3aral/video/7716141811693145362"
   }
 }
