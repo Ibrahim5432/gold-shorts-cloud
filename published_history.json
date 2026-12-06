@@ -415,6 +415,21 @@
     "turkey_tg_msg_id": 26,
     "turkey_tt": false,
     "turkey": false,
-    "turkey_time": "12:48:37"
+    "turkey_time": "13:01:57",
+    "syria_prices": {
+      "date": "2026/12/06",
+      "24k": 18940.0,
+      "22k": 17349.0,
+      "21k": 16572.0,
+      "18k": 14205.0,
+      "ounce_usd": 3794.51
+    },
+    "syria_yt": true,
+    "syria_yt_time": "13:01:36",
+    "syria_yt_url": "https://youtube.com/shorts/4219rP0_naY",
+    "syria_tg_msg_id": 27,
+    "syria_tt": false,
+    "syria": false,
+    "syria_time": "13:02:19"
   }
 }
