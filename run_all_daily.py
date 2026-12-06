@@ -27,8 +27,9 @@ if sys.stdout and hasattr(sys.stdout, "reconfigure"):
     except Exception:
         pass
 
-from make_gold_short import SCRIPT_DIR, FixedGoldShortsEngine
+from make_gold_short import SCRIPT_DIR, FixedGoldShortsEngine, load_config
 from make_syria_gold_short import SyriaGoldShortsEngine
+from make_gold_tips_short import GoldBonusShortsEngine
 
 logger = logging.getLogger("DailyOrchestrator")
 HISTORY_FILE = SCRIPT_DIR / "published_history.json"
@@ -74,6 +75,12 @@ def main():
     tr_tt_done = _bool_status(today_status, "turkey_tt", "turkey")
     sy_yt_done = _bool_status(today_status, "syria_yt", "syria")
     sy_tt_done = _bool_status(today_status, "syria_tt", "syria")
+    bonus_yt_done = bool(today_status.get("bonus_yt", False))
+
+    cfg = load_config()
+    bonus_cfg = cfg.get("bonus_shorts", {})
+    bonus_enabled = bool(bonus_cfg.get("enabled", True)) and bool(bonus_cfg.get("youtube", True))
+    bonus_hour = int(bonus_cfg.get("publish_hour", 19))
 
     run_yt = platform in ("all", "youtube")
     run_tt = platform in ("all", "tiktok")
@@ -84,8 +91,9 @@ def main():
     need_syria = (run_yt and (force or (now.hour >= 13 and not sy_yt_done))) or (
         run_tt and (force or (now.hour >= 13 and not sy_tt_done))
     )
+    need_bonus = bonus_enabled and run_yt and (force or (now.hour >= bonus_hour and not bonus_yt_done))
 
-    if not need_turkey and not need_syria:
+    if not need_turkey and not need_syria and not need_bonus:
         return
 
     # قفل ملف التشغيل لمنع أي تداخل بين المهام المجدولة
@@ -193,6 +201,31 @@ def main():
                 logger.info(f"✅ حالة سوريا المحدثة: YT={today_status['syria_yt']} | TT={today_status['syria_tt']} | TG={today_status.get('syria_tg_msg_id')}")
             except Exception as e:
                 logger.error(f"❌ خطأ في مهمة سوريا: {e}")
+
+        # 3. فيديو القيمة المضافة لليوتيوب شورتس (الليرات الذهبية أو نصيحة ذهبية - الساعة 19:00 مساءً)
+        now = datetime.now()
+        bonus_yt_done = bool(today_status.get("bonus_yt", False))
+        want_bonus_yt = bonus_enabled and run_yt and (force or (now.hour >= bonus_hour and not bonus_yt_done))
+        if want_bonus_yt:
+            logger.info("=" * 60)
+            logger.info(f"✨ بدء مهمة شورتس القيمة المضافة لليوتيوب ليوم {today_key}")
+            logger.info("=" * 60)
+            try:
+                bonus_engine = GoldBonusShortsEngine()
+                res_b = bonus_engine.run()
+                pub_b = res_b.get("results", {}) if isinstance(res_b, dict) else {}
+                if pub_b.get("youtube"):
+                    today_status["bonus_yt"] = True
+                    today_status["bonus_yt_time"] = datetime.now().strftime("%H:%M:%S")
+                if pub_b.get("youtube_url"):
+                    today_status["bonus_yt_url"] = pub_b["youtube_url"]
+                if pub_b.get("bonus_type"):
+                    today_status["bonus_type"] = pub_b["bonus_type"]
+                history[today_key] = today_status
+                save_history(history)
+                logger.info(f"✅ حالة الشورتس الإضافي: YT={today_status.get('bonus_yt')} | type={today_status.get('bonus_type')}")
+            except Exception as e:
+                logger.error(f"❌ خطأ في مهمة الشورتس الإضافي: {e}")
 
     finally:
         try:
