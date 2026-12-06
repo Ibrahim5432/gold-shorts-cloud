@@ -31,6 +31,17 @@ youtube:
   # حالة الخصوصية: "public" (علني فوراً)، "unlisted" (غير مدرج للمعاينة)، أو "private" (خاص)
   privacy_status: "public"
   title_template: "أسعار الذهب اليوم في تركيا {date} ₺ #shorts #gold"
+  # تفعيل الخلفية المتحركة + شارة الفرق اليومي + العناوين الجذابة على يوتيوب (بدون تعليق صوتي حالياً)
+  video_background: true
+  use_dynamic_titles: true
+
+# --- فيديوهات القيمة المضافة لليوتيوب شورتس (الليرات الذهبية + معلومات الذهب) ---
+bonus_shorts:
+  enabled: true
+  # ساعة النشر اليومية بتوقيت إسطنبول للفيديو الإضافي الثالث
+  publish_hour: 19
+  youtube: true
+  tiktok: false
 
 # --- النشر التلقائي على Facebook Reels ---
 facebook:
