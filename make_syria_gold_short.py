@@ -46,6 +46,9 @@ from make_gold_short import (
     AudioManager,
     VideoAssembler,
     prepare_tiktok_video,
+    prepare_youtube_video,
+    build_youtube_metadata,
+    get_effective_prev_prices,
 )
 from youtube_uploader import YouTubeUploader
 from facebook_uploader import FacebookUploader
@@ -339,13 +342,24 @@ class SyriaGoldShortsEngine:
         if platform in ("all", "youtube") and yt_cfg.get("auto_upload", False):
             try:
                 privacy = yt_cfg.get("privacy_status", "public")
-                uploaded_yt = self.yt_uploader.upload_video(
-                    video_path,
-                    title=yt_title,
-                    description=yt_desc,
-                    tags=yt_tags,
-                    privacy_status=privacy,
-                )
+                if yt_cfg.get("use_dynamic_titles", True):
+                    prev_prices = get_effective_prev_prices("syria", prices)
+                    meta = build_youtube_metadata("syria", prices, prev_prices=prev_prices)
+                    uploaded_yt = self.yt_uploader.upload_video(
+                        video_path,
+                        title=meta["title"],
+                        description=meta["description"],
+                        tags=meta["tags"],
+                        privacy_status=privacy,
+                    )
+                else:
+                    uploaded_yt = self.yt_uploader.upload_video(
+                        video_path,
+                        title=yt_title,
+                        description=yt_desc,
+                        tags=yt_tags,
+                        privacy_status=privacy,
+                    )
                 if uploaded_yt:
                     logger.info(f"✅ تم نشر فيديو سوريا تلقائياً على YouTube: {uploaded_yt}")
                     results["youtube"] = True
@@ -478,11 +492,15 @@ class SyriaGoldShortsEngine:
                     )
                     return {"video": str(output_file), "results": pub_res, "prices": prices}
 
-            audio_path = self.audio_mgr.get_audio_path(self.duration, TEMP_DIR)
-            total_frames = int(self.fps * self.duration)
-            logger.info(f"⚡ جاري إنتاج فيديو سوريا ({total_frames} إطاراً) بوضع توفير الطاقة القصوى (Eco Single-Core)...")
-            final_path = self.assembler.assemble_ultra_light(
-                self.frame_gen, prices, total_frames, audio_path, output_file
+            final_path = prepare_youtube_video(
+                config=self.config,
+                assembler=self.assembler,
+                audio_mgr=self.audio_mgr,
+                frame_gen=self.frame_gen,
+                output_path=output_file,
+                prices=prices,
+                country_code="syria",
+                duration=self.duration,
             )
             logger.info(f"🎉 تم إنشاء فيديو سوريا بنجاح: {final_path}")
         else:
