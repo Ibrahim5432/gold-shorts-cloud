@@ -764,6 +764,76 @@ def build_tiktok_caption(country_code: str, prices: dict, prev_prices: dict | No
     return f"{hook}\n{tags}"
 
 
+def build_youtube_metadata(country_code: str, prices: dict, prev_prices: dict | None = None) -> dict:
+    """بناء عنوان ووصف وكلمات مفتاحية ديناميكية عالية الجذب ليوتيوب شورتس حسب حركة السوق"""
+    today_str = prices.get("date", date.today().strftime("%Y/%m/%d"))
+    ordinal = date.today().toordinal()
+    change_info = compute_daily_change(country_code, prices, prev_prices)
+    direction = change_info["direction"] if change_info else None
+
+    if country_code == "syria":
+        place_ar = "سوريا"
+        place_sub = "في دمشق وحلب"
+        cur_sym = "ل.س"
+        if direction == "up":
+            titles = [
+                f"📈 ارتفاع جديد في أسعار الذهب اليوم في سوريا ({today_str}) #shorts",
+                f"🔥 صعود أسعار الذهب في سوريا — كم وصل عيار 21؟ ({today_str}) #shorts",
+            ]
+        elif direction == "down":
+            titles = [
+                f"📉 تراجع أسعار الذهب اليوم في سوريا ({today_str}) #shorts",
+                f"⬇️ انخفاض جديد في غرام الذهب بسوريا اليوم ({today_str}) #shorts",
+            ]
+        else:
+            titles = [
+                f"📊 كم وصل سعر الذهب اليوم في سوريا عيار 21؟ ({today_str}) #shorts",
+                f"✨ أسعار الذهب اليوم في سوريا ({today_str}) ل.س #shorts #gold",
+            ]
+        hashtags = "#ذهب #أسعار_الذهب #سوريا #دمشق #حلب #اسعار_الذهب_في_سوريا #الليرة_السورية #shorts #gold"
+        tags = [
+            "ذهب", "اسعار الذهب", "أسعار الذهب اليوم", "سوريا", "دمشق", "حلب",
+            "اسعار الذهب في سوريا", "الليرة السورية", "عيار 21", "عيار 24",
+            "اونصة الذهب", "سعر غرام الذهب في سوريا", "توقعات الذهب", "shorts", "gold",
+        ]
+    else:
+        place_ar = "تركيا"
+        place_sub = "في إسطنبول وتركيا"
+        cur_sym = "₺"
+        if direction == "up":
+            titles = [
+                f"📈 ارتفاع جديد في أسعار الذهب اليوم في تركيا ({today_str}) #shorts",
+                f"🔥 صعود أسعار الذهب في تركيا — كم وصل عيار 21؟ ({today_str}) #shorts",
+            ]
+        elif direction == "down":
+            titles = [
+                f"📉 تراجع أسعار الذهب اليوم في تركيا ({today_str}) #shorts",
+                f"⬇️ انخفاض جديد في غرام الذهب بتركيا اليوم ({today_str}) #shorts",
+            ]
+        else:
+            titles = [
+                f"📊 كم وصل سعر الذهب اليوم في تركيا عيار 21؟ ({today_str}) #shorts",
+                f"✨ أسعار الذهب اليوم في تركيا ({today_str}) ₺ #shorts #gold",
+            ]
+        hashtags = "#ذهب #أسعار_الذهب #تركيا #اسطنبول #اسعار_الذهب_في_تركيا #الليرة_التركية #shorts #gold"
+        tags = [
+            "ذهب", "اسعار الذهب", "أسعار الذهب اليوم", "تركيا", "اسطنبول",
+            "اسعار الذهب في تركيا", "الليرة التركية", "عيار 21", "عيار 24",
+            "اونصة الذهب", "سعر غرام الذهب في تركيا", "توقعات الذهب", "shorts", "gold",
+        ]
+
+    title = titles[(ordinal + (1 if country_code == "syria" else 0)) % len(titles)][:100]
+    description = (
+        f"التحديث اليومي لأسعار الذهب {place_sub} ({today_str}) لجميع العيارات (24، 22، 21، 18) وسعر الأونصة العالمية بالدولار ($).\n\n"
+        f"💬 ما توقعك لأسعار الذهب في {place_ar} غداً: ارتفاع أم انخفاض؟ شاركنا رأيك في التعليقات 👇\n"
+        "🔔 اشترك في القناة ليصلك التحديث اليومي للأسعار بالعملة المحلية ({cur}) فور صدوره.\n"
+        "📢 قناة التيليغرام للتحديثات المكتوبة: https://t.me/as3aral\n\n"
+        f"{hashtags}"
+    ).format(cur=cur_sym)
+
+    return {"title": title, "description": description, "tags": tags}
+
+
 # ============================================
 # تجميع الفيديو عبر FFmpeg
 # ============================================
@@ -913,58 +983,41 @@ class VideoAssembler:
         subprocess.run(cmd, check=True, capture_output=True)
         return output_path
 
-    def assemble_tiktok_video_with_bg(
+    def assemble_overlay_sequence_with_bg(
         self,
-        frame_gen,
-        prices: dict,
+        overlay_steps: list[tuple[Image.Image, float]],
         audio_path: Path,
         output_path: Path,
         bg_video_path: Path,
-        country_offset: int = 0,
         duration: float = 8.0,
-        country_code: str = "turkey",
-        prev_prices: dict | None = None,
+        seed_offset: int = 0,
+        glow_y: int = 1512,
     ) -> Path:
-        """إنشاء نسخة تيك توك (8 ثوانٍ بتدرّج ذكي + شارة الفرق اليومي + خلفية فيديو متحركة)"""
+        """دمج سلسلة طبقات شفافة بتوقيت مخصص فوق خلفية فيديو ذهبية متحركة مع شريط ضوئي وموسيقى"""
         ffmpeg_bin = self.find_ffmpeg()
-        eco_dir = TEMP_DIR / f"tt_bg_{output_path.stem}"
+        eco_dir = TEMP_DIR / f"bg_seq_{output_path.stem}_{abs(seed_offset)}"
         eco_dir.mkdir(parents=True, exist_ok=True)
 
-        title_ar = getattr(frame_gen, "tiktok_title", "أسعار الذهب")
-        rows_data = frame_gen.get_rows_data(prices)
-
         step_files = []
-        for step_num in range(5):
-            overlay_img = render_glass_cards_overlay(
-                title_ar=title_ar,
-                prices=prices,
-                rows_data=rows_data,
-                get_font_fn=frame_gen.get_font,
-                revealed_count=step_num + 1,
-                width=1080,
-                height=1920,
-                country_code=country_code,
-                prev_prices=prev_prices,
-            )
-            step_path = eco_dir / f"step_{step_num}.png"
+        durations = []
+        for idx, (overlay_img, hold_sec) in enumerate(overlay_steps):
+            step_path = eco_dir / f"step_{idx}.png"
             overlay_img.save(str(step_path), "PNG", compress_level=1)
             step_files.append(step_path)
+            durations.append(float(hold_sec))
 
-        # ظهور تدريجي أنيق خلال أول 2.90 ثانية (عيار 21 يظهر عند 1.30s والأونصة عند 2.90s ثم ثبات 5.10s)
         concat_file = eco_dir / "overlay_concat.txt"
-        lines = [
-            f"file '{step_files[0].as_posix()}'", "duration 0.65",
-            f"file '{step_files[1].as_posix()}'", "duration 0.65",
-            f"file '{step_files[2].as_posix()}'", "duration 0.85",
-            f"file '{step_files[3].as_posix()}'", "duration 0.75",
-            f"file '{step_files[4].as_posix()}'", f"duration {max(1.0, duration - 2.90):.2f}",
-            f"file '{step_files[4].as_posix()}'",
-        ]
+        lines = []
+        for step_path, hold_sec in zip(step_files, durations):
+            lines.append(f"file '{step_path.as_posix()}'")
+            lines.append(f"duration {max(0.20, hold_sec):.2f}")
+        lines.append(f"file '{step_files[-1].as_posix()}'")
         concat_file.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
-        # تنويع بصري خفيف لكل يوم/دولة لمنع تطابق بصمة الفيديو عند تكرار الخلفيات
-        seed = date.today().toordinal() + country_offset
-        cycle = (date.today().toordinal() * 2 + country_offset) // max(1, len(list(TIKTOK_BG_DIR.glob("*.mp4"))))
+        # تنويع بصري خفيف لكل يوم/منصة/دولة لمنع تطابق بصمة الفيديو عند تكرار الخلفيات
+        bg_count = max(1, len(list(TIKTOK_BG_DIR.glob("*.mp4")))) if TIKTOK_BG_DIR.exists() else 1
+        seed = date.today().toordinal() + seed_offset
+        cycle = (date.today().toordinal() * 2 + seed_offset) // bg_count
         allow_hflip = ("bars" not in bg_video_path.name.lower()) and (cycle % 2 == 1)
         speed_factors = [1.0, 0.94, 1.06, 0.97, 1.03]
         pts_factor = speed_factors[seed % len(speed_factors)]
@@ -987,14 +1040,13 @@ class VideoAssembler:
         # تخطي المقدمة الداكنة في molten_gold ليبدأ المقطع وصورة الغلاف بإضاءة ذهبية ساطعة منذ الإطار الأول
         bg_seek = ["-ss", "5.0"] if "molten" in bg_video_path.name.lower() else []
 
-        # نقطة ضوئية ذهبية تنساب بنعومة أسفل الشارة التفاعلية طوال مدة الفيديو لإبقاء كل إطار حياً
         dur_str = f"{duration:.1f}"
         filter_complex = (
             f"[0:v]{','.join(bg_filters)}[bg];"
             f"[1:v]fps={self.fps},format=rgba[ov];"
             f"[bg][ov]overlay=0:0:shortest=1[comp];"
             f"color=c=0xFFD700:s=80x5,format=rgba[glow];"
-            f"[comp][glow]overlay=x='95+(810*t/{dur_str})':y=1512:shortest=1,format=yuv420p[vout]"
+            f"[comp][glow]overlay=x='95+(810*t/{dur_str})':y={int(glow_y)}:shortest=1,format=yuv420p[vout]"
         )
 
         cmd = [
@@ -1022,6 +1074,131 @@ class VideoAssembler:
         eco_dir.rmdir()
         return output_path
 
+    def assemble_cards_video_with_bg(
+        self,
+        frame_gen,
+        prices: dict,
+        audio_path: Path,
+        output_path: Path,
+        bg_video_path: Path,
+        country_offset: int = 0,
+        duration: float = 8.0,
+        country_code: str = "turkey",
+        prev_prices: dict | None = None,
+        step_durations: list[float] | None = None,
+    ) -> Path:
+        """إنشاء فيديو بالبطاقات الزجاجية + شارة الفرق اليومي + خلفية متحركة بتوقيت مخصص (ليوتيوب وتيك توك)"""
+        title_ar = getattr(frame_gen, "tiktok_title", "أسعار الذهب")
+        rows_data = frame_gen.get_rows_data(prices)
+
+        if not step_durations or len(step_durations) != 4:
+            step_durations = [0.65, 0.65, 0.85, 0.75]
+        elapsed_reveal = sum(step_durations)
+        final_hold = max(1.0, float(duration) - elapsed_reveal)
+        holds = [*step_durations, final_hold]
+
+        overlay_steps = []
+        for step_num in range(5):
+            overlay_img = render_glass_cards_overlay(
+                title_ar=title_ar,
+                prices=prices,
+                rows_data=rows_data,
+                get_font_fn=frame_gen.get_font,
+                revealed_count=step_num + 1,
+                width=1080,
+                height=1920,
+                country_code=country_code,
+                prev_prices=prev_prices,
+            )
+            overlay_steps.append((overlay_img, holds[step_num]))
+
+        return self.assemble_overlay_sequence_with_bg(
+            overlay_steps=overlay_steps,
+            audio_path=audio_path,
+            output_path=output_path,
+            bg_video_path=bg_video_path,
+            duration=duration,
+            seed_offset=country_offset,
+            glow_y=1512,
+        )
+
+    def assemble_tiktok_video_with_bg(
+        self,
+        frame_gen,
+        prices: dict,
+        audio_path: Path,
+        output_path: Path,
+        bg_video_path: Path,
+        country_offset: int = 0,
+        duration: float = 8.0,
+        country_code: str = "turkey",
+        prev_prices: dict | None = None,
+    ) -> Path:
+        """تغليف متوافق لإنشاء نسخة تيك توك (8 ثوانٍ بتدرّج ذكي)"""
+        return self.assemble_cards_video_with_bg(
+            frame_gen=frame_gen,
+            prices=prices,
+            audio_path=audio_path,
+            output_path=output_path,
+            bg_video_path=bg_video_path,
+            country_offset=country_offset,
+            duration=duration,
+            country_code=country_code,
+            prev_prices=prev_prices,
+            step_durations=[0.65, 0.65, 0.85, 0.75],
+        )
+
+
+def get_effective_prev_prices(country_code: str, prices: dict) -> dict | None:
+    """جلب أسعار الأمس بنفس المصدر مع الاعتماد على سعر الإغلاق (KAPANIŞ) عند غياب السجل"""
+    prev_prices = load_previous_day_prices(country_code, expected_source=prices.get("source"))
+    if not prev_prices and prices.get("prev_21k"):
+        prev_prices = {"21k": prices["prev_21k"]}
+    return prev_prices
+
+
+def prepare_youtube_video(
+    config: dict,
+    assembler: VideoAssembler,
+    audio_mgr: AudioManager,
+    frame_gen,
+    output_path: Path,
+    prices: dict,
+    country_code: str,
+    duration: float = 15.0,
+) -> Path:
+    """تجهيز نسخة يوتيوب شورتس المحسّنة (15 ثانية بخلفية ذهبية متحركة + تدرّج متأني + شارة الفرق، بدون تعليق صوتي)"""
+    yt_cfg = config.get("youtube", {})
+    audio_path = audio_mgr.get_audio_path(duration, TEMP_DIR)
+    bg_files = sorted(TIKTOK_BG_DIR.glob("*.mp4")) if TIKTOK_BG_DIR.exists() else []
+    use_video_bg = yt_cfg.get("video_background", True) and len(bg_files) > 0
+
+    if use_video_bg:
+        prev_prices = get_effective_prev_prices(country_code, prices)
+        country_offset = 1 if country_code == "syria" else 0
+        # إزاحة بسيطة لاختيار خلفية أو زاوية مختلفة عن تيك توك في نفس اليوم
+        bg_idx = (date.today().toordinal() * 2 + country_offset + 3) % len(bg_files)
+        chosen_bg = bg_files[bg_idx]
+        logger.info(
+            f"🎬 تجهيز نسخة يوتيوب شورتس ({duration:.0f} ثانية | خلفية {chosen_bg.name} | مقارنة الأمس={'نعم' if prev_prices else 'لا'})..."
+        )
+        return assembler.assemble_cards_video_with_bg(
+            frame_gen=frame_gen,
+            prices=prices,
+            audio_path=audio_path,
+            output_path=output_path,
+            bg_video_path=chosen_bg,
+            country_offset=country_offset + 3,
+            duration=duration,
+            country_code=country_code,
+            prev_prices=prev_prices,
+            step_durations=[1.15, 1.15, 1.45, 1.15],
+        )
+
+    total_frames = int(assembler.fps * duration)
+    logger.info(f"⚡ جاري إنتاج الفيديو الأساسي ({total_frames} إطاراً) بوضع توفير الطاقة القصوى (Eco Single-Core)...")
+    return assembler.assemble_ultra_light(frame_gen, prices, total_frames, audio_path, output_path)
+
 
 def prepare_tiktok_video(
     config: dict,
@@ -1036,9 +1213,7 @@ def prepare_tiktok_video(
     """تجهيز نسخة فيديو تيك توك (8 ثوانٍ بتدرّج ذكي + شارة الفرق عن الأمس + وصف تشويقي تفاعلي) بدون المساس بيوتيوب"""
     tt_cfg = config.get("tiktok", {})
     tt_duration = float(tt_cfg.get("duration", 8.0))
-    prev_prices = load_previous_day_prices(country_code, expected_source=prices.get("source"))
-    if not prev_prices and prices.get("prev_21k"):
-        prev_prices = {"21k": prices["prev_21k"]}
+    prev_prices = get_effective_prev_prices(country_code, prices)
     tt_audio = audio_mgr.get_tiktok_audio_path() or audio_mgr.get_audio_path(tt_duration, TEMP_DIR)
     tt_out = base_video_path.with_name(f"{base_video_path.stem}_tiktok.mp4")
     caption = build_tiktok_caption(country_code, prices, prev_prices=prev_prices)
@@ -1053,7 +1228,7 @@ def prepare_tiktok_video(
         logger.info(
             f"🎬 تجهيز نسخة تيك توك ({tt_duration:.0f} ثوانٍ | خلفية {chosen_bg.name} | مقارنة الأمس={'نعم' if prev_prices else 'لا'})..."
         )
-        assembler.assemble_tiktok_video_with_bg(
+        assembler.assemble_cards_video_with_bg(
             frame_gen=frame_gen,
             prices=prices,
             audio_path=tt_audio,
@@ -1063,6 +1238,7 @@ def prepare_tiktok_video(
             duration=tt_duration,
             country_code=country_code,
             prev_prices=prev_prices,
+            step_durations=[0.65, 0.65, 0.85, 0.75],
         )
         return tt_out, caption
 
@@ -1114,9 +1290,20 @@ class FixedGoldShortsEngine:
         yt_cfg = self.config.get("youtube", {})
         if platform in ("all", "youtube") and yt_cfg.get("auto_upload", False):
             try:
-                title = yt_cfg.get("title_template", "أسعار الذهب اليوم في تركيا {date} ₺ #shorts").format(date=today_str)
                 privacy = yt_cfg.get("privacy_status", "public")
-                uploaded_yt = self.yt_uploader.upload_video(video_path, title=title, privacy_status=privacy)
+                if yt_cfg.get("use_dynamic_titles", True):
+                    prev_prices = get_effective_prev_prices("turkey", prices)
+                    meta = build_youtube_metadata("turkey", prices, prev_prices=prev_prices)
+                    uploaded_yt = self.yt_uploader.upload_video(
+                        video_path,
+                        title=meta["title"],
+                        description=meta["description"],
+                        tags=meta["tags"],
+                        privacy_status=privacy,
+                    )
+                else:
+                    title = yt_cfg.get("title_template", "أسعار الذهب اليوم في تركيا {date} ₺ #shorts").format(date=today_str)
+                    uploaded_yt = self.yt_uploader.upload_video(video_path, title=title, privacy_status=privacy)
                 if uploaded_yt:
                     logger.info(f"✅ تم النشر التلقائي على YouTube: {uploaded_yt}")
                     results["youtube"] = True
@@ -1210,7 +1397,13 @@ class FixedGoldShortsEngine:
 
         return results
 
-    def run(self, platform: str = "all", yt_url: str = None, tg_msg_id: int = None) -> dict:
+    def run(
+        self,
+        platform: str = "all",
+        yt_url: str = None,
+        tg_msg_id: int = None,
+        skip_publish: bool = False,
+    ) -> dict:
         logger.info(f"🚀 بدء إنتاج فيديو الذهب اليومي (تركيا | platform={platform})...")
 
         # 1. جلب الأسعار
@@ -1225,17 +1418,25 @@ class FixedGoldShortsEngine:
         skip_base_render = (platform == "tiktok") and tt_cfg.get("video_background", True) and has_bg
 
         if not skip_base_render:
-            audio_path = self.audio_mgr.get_audio_path(self.duration, TEMP_DIR)
-            total_frames = int(self.fps * self.duration)
-            logger.info(f"⚡ جاري إنتاج الفيديو الأساسي ({total_frames} إطاراً) بوضع توفير الطاقة القصوى (Eco Single-Core)...")
-            final_path = self.assembler.assemble_ultra_light(
-                self.frame_gen, prices, total_frames, audio_path, output_file
+            final_path = prepare_youtube_video(
+                config=self.config,
+                assembler=self.assembler,
+                audio_mgr=self.audio_mgr,
+                frame_gen=self.frame_gen,
+                output_path=output_file,
+                prices=prices,
+                country_code="turkey",
+                duration=self.duration,
             )
             logger.info(f"🎉 تم إنشاء الفيديو بنجاح: {final_path}")
         else:
             final_path = output_file
 
-        pub_res = self.publish_video(final_path, prices, platform=platform, yt_url=yt_url, tg_msg_id=tg_msg_id)
+        pub_res = (
+            self.publish_video(final_path, prices, platform=platform, yt_url=yt_url, tg_msg_id=tg_msg_id)
+            if not skip_publish
+            else {}
+        )
         return {"video": str(final_path), "results": pub_res, "prices": prices}
 
 
@@ -1246,4 +1447,4 @@ if __name__ == "__main__":
         if idx + 1 < len(sys.argv):
             plat = sys.argv[idx + 1].strip().lower()
     engine = FixedGoldShortsEngine()
-    engine.run(platform=plat)
+    engine.run(platform=plat, skip_publish=("--no-publish" in sys.argv))
