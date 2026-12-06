@@ -6,6 +6,7 @@
 """
 
 import os
+import json
 import time
 import logging
 from pathlib import Path
@@ -64,11 +65,77 @@ class BufferTikTokUploader:
             logger.error(f"❌ تعذر جلب قناة تيك توك من Buffer: {e}")
         return None
 
+    def _upload_via_github_release(self, video_path: Path) -> str | None:
+        """رفع الفيديو مؤقتاً إلى GitHub Releases (سريع وموثوق 100% من GitHub Actions بدون حظر)"""
+        tok = (os.environ.get("GITHUB_TOKEN") or "").strip()
+        repo = (os.environ.get("GITHUB_REPOSITORY") or "").strip()
+        if not tok or not repo:
+            cfg_path = Path(__file__).parent / "cloud_config.json"
+            if cfg_path.exists():
+                try:
+                    cc = json.loads(cfg_path.read_text(encoding="utf-8"))
+                    tok = tok or (cc.get("token") or "").strip()
+                    if not repo and cc.get("owner") and cc.get("repo"):
+                        repo = f"{cc['owner']}/{cc['repo']}"
+                except Exception:
+                    pass
+        if not tok:
+            return None
+        repo = repo or "Ibrahim5432/gold-shorts-cloud"
+        hdrs = {"Authorization": f"Bearer {tok}", "Accept": "application/vnd.github+json"}
+
+        r_rel = requests.get(f"https://api.github.com/repos/{repo}/releases/tags/temp-media", headers=hdrs, timeout=15)
+        if r_rel.status_code == 404:
+            r_rel = requests.post(
+                f"https://api.github.com/repos/{repo}/releases",
+                headers=hdrs,
+                json={"tag_name": "temp-media", "name": "Temporary Media Cache", "draft": False, "prerelease": True},
+                timeout=15,
+            )
+            r_rel.raise_for_status()
+        elif r_rel.status_code != 200:
+            raise RuntimeError(f"release lookup status={r_rel.status_code}")
+
+        rel = r_rel.json()
+        upload_base = rel["upload_url"].split("{")[0]
+        assets = rel.get("assets", [])
+        for asset in assets:
+            if asset.get("name") == video_path.name:
+                requests.delete(f"https://api.github.com/repos/{repo}/releases/assets/{asset['id']}", headers=hdrs, timeout=15)
+        # تنظيف الملفات القديمة إذا تجاوزت 4 ملفات لإبقاء الإصدار خفيفاً
+        if len(assets) > 4:
+            for old_asset in sorted(assets, key=lambda a: a.get("updated_at", ""))[:-3]:
+                if old_asset.get("name") != video_path.name:
+                    requests.delete(f"https://api.github.com/repos/{repo}/releases/assets/{old_asset['id']}", headers=hdrs, timeout=15)
+
+        with open(video_path, "rb") as f:
+            ru = requests.post(
+                f"{upload_base}?name={video_path.name}",
+                headers={**hdrs, "Content-Type": "video/mp4"},
+                data=f,
+                timeout=90,
+            )
+        ru.raise_for_status()
+        dl_url = ru.json()["browser_download_url"]
+        rh = requests.head(dl_url, allow_redirects=True, timeout=15)
+        if rh.status_code == 200:
+            logger.info(f"☁️ تم رفع الفيديو عبر GitHub Release لـ Buffer: {dl_url}")
+            return dl_url
+        raise RuntimeError(f"github release HEAD status={rh.status_code}")
+
     def _upload_temp_public_mp4(self, video_path: Path) -> str:
-        """رفع ملف الفيديو مؤقتاً (1-3 ساعات) للحصول على رابط MP4 مباشر يسحبه Buffer"""
+        """رفع ملف الفيديو مؤقتاً للحصول على رابط MP4 مباشر يسحبه Buffer"""
         errors = []
 
-        # 1. uguu.se (رابط مباشر MP4 لمدة 3 ساعات - مُختبَر بنجاح مع Buffer)
+        # 0. GitHub Releases (المصدر الأساسي الأكثر موثوقية وسرعة)
+        try:
+            gh_url = self._upload_via_github_release(video_path)
+            if gh_url:
+                return gh_url
+        except Exception as e:
+            errors.append(f"gh_release err={e}")
+
+        # 1. uguu.se (احتياطي)
         try:
             with open(video_path, "rb") as f:
                 r = requests.post(
