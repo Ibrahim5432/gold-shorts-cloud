@@ -562,5 +562,25 @@
     "bonus_yt_time": "19:02:04",
     "bonus_yt_url": "https://youtube.com/shorts/gNBc8zziw7o",
     "bonus_type": "gold_tip:avoid_making_loss"
+  },
+  "2026-12-10": {
+    "turkey_prices": {
+      "date": "2026/12/10",
+      "24k": 6259.37,
+      "22k": 5840.64,
+      "21k": 5476.95,
+      "18k": 4694.53,
+      "ounce_usd": 3770.59,
+      "source": "kapalicarsi"
+    },
+    "turkey_yt": true,
+    "turkey_yt_time": "12:01:43",
+    "turkey_yt_url": "https://youtube.com/shorts/8oZwkhomGEM",
+    "turkey_tg_msg_id": 34,
+    "turkey_tt": true,
+    "turkey": true,
+    "turkey_time": "12:02:48",
+    "turkey_tt_time": "12:02:48",
+    "turkey_tt_url": "https://tiktok.com/@as3aral/video/7717598028508433672"
   }
 }
