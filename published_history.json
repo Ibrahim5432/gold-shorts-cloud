@@ -603,5 +603,25 @@
     "bonus_yt_time": "19:01:57",
     "bonus_yt_url": "https://youtube.com/shorts/ujp6O4V1Aik",
     "bonus_type": "coins_turkey"
+  },
+  "2026-12-11": {
+    "turkey_prices": {
+      "date": "2026/12/11",
+      "24k": 6181.6,
+      "22k": 5767.55,
+      "21k": 5408.9,
+      "18k": 4636.2,
+      "ounce_usd": 3714.83,
+      "source": "kapalicarsi"
+    },
+    "turkey_yt": true,
+    "turkey_yt_time": "12:01:43",
+    "turkey_yt_url": "https://youtube.com/shorts/DVETW7lOl2M",
+    "turkey_tg_msg_id": 36,
+    "turkey_tt": true,
+    "turkey": true,
+    "turkey_time": "12:03:14",
+    "turkey_tt_time": "12:03:14",
+    "turkey_tt_url": "https://tiktok.com/@as3aral/video/7717969158050254100"
   }
 }
