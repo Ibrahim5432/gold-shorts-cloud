@@ -639,6 +639,10 @@
     "syria": true,
     "syria_time": "13:03:00",
     "syria_tt_time": "13:03:00",
-    "syria_tt_url": "https://tiktok.com/@as3aral/video/7717984603130154241"
+    "syria_tt_url": "https://tiktok.com/@as3aral/video/7717984603130154241",
+    "bonus_yt": true,
+    "bonus_yt_time": "19:02:03",
+    "bonus_yt_url": "https://youtube.com/shorts/3pg5zr_7PHY",
+    "bonus_type": "gold_tip:turkish_coins_guide"
   }
 }
