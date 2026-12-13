@@ -721,6 +721,10 @@
     "syria": true,
     "syria_time": "13:04:01",
     "syria_tt_time": "13:04:01",
-    "syria_tt_url": "https://tiktok.com/@as3aral/video/7718726950755306804"
+    "syria_tt_url": "https://tiktok.com/@as3aral/video/7718726950755306804",
+    "bonus_yt": true,
+    "bonus_yt_time": "19:01:55",
+    "bonus_yt_url": "https://youtube.com/shorts/CSPE98ViWGE",
+    "bonus_type": "gold_tip:ounce_and_dollar"
   }
 }
