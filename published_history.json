@@ -808,5 +808,25 @@
     "bonus_yt_time": "19:02:03",
     "bonus_yt_url": "https://youtube.com/shorts/e5yjIdT91uk",
     "bonus_type": "gold_tip:gold_vs_silver"
+  },
+  "2026-12-16": {
+    "turkey_prices": {
+      "date": "2026/12/16",
+      "24k": 6119.1,
+      "22k": 5709.04,
+      "21k": 5354.21,
+      "18k": 4589.32,
+      "ounce_usd": 3666.09,
+      "source": "kapalicarsi"
+    },
+    "turkey_yt": true,
+    "turkey_yt_time": "12:01:44",
+    "turkey_yt_url": "https://youtube.com/shorts/k9XMGvVR0TU",
+    "turkey_tg_msg_id": 46,
+    "turkey_tt": true,
+    "turkey": true,
+    "turkey_time": "12:04:18",
+    "turkey_tt_time": "12:04:18",
+    "turkey_tt_url": "https://tiktok.com/@as3aral/video/7719824657246899477"
   }
 }
