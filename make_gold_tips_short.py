@@ -393,6 +393,9 @@ class GoldBonusShortsEngine:
     def choose_mode(self, force_mode: str = None) -> str:
         if force_mode in ("coins_turkey", "gold_tip"):
             return force_mode
+        cfg_mode = ((self.config.get("bonus_shorts") or {}).get("mode") or "gold_tip_only").strip().lower()
+        if cfg_mode == "gold_tip_only":
+            return "gold_tip"
         return "coins_turkey" if (date.today().toordinal() % 2 == 0) else "gold_tip"
 
     def _get_bg_path(self, offset: int) -> Path | None:
@@ -456,13 +459,25 @@ class GoldBonusShortsEngine:
         return output_path, meta
 
     def build_tip_video(self, tip: dict, output_path: Path) -> tuple[Path, dict]:
-        audio_path = self.audio_mgr.get_audio_path(self.duration, TEMP_DIR)
+        from voiceover_manager import build_tip_script, build_youtube_audio_with_voice
+
+        base_music = self.audio_mgr.get_audio_path(self.duration, TEMP_DIR)
+        vo_script = build_tip_script(tip)
+        audio_path = build_youtube_audio_with_voice(
+            config=self.config,
+            ffmpeg_bin=self.assembler.find_ffmpeg(),
+            music_path=base_music,
+            script_text=vo_script,
+            duration=self.duration,
+            out_tag=f"tip_{tip['id']}_{date.today().strftime('%Y%m%d')}",
+            temp_dir=TEMP_DIR,
+        )
         bg_path = self._get_bg_path(offset=9)
         if not bg_path:
             raise RuntimeError("لا توجد خلفيات فيديو في مجلد tiktok_backgrounds")
 
         # 5 مراحل قصة متتابعة تملأ 15 ثانية بوضوح كامل للقراءة
-        holds = [3.20, 2.50, 2.50, 2.70, max(1.5, self.duration - 10.90)]
+        holds = [2.40, 2.50, 2.50, 2.60, max(1.5, self.duration - 10.00)]
         overlay_steps = []
         for stage_idx, hold_sec in enumerate(holds):
             ov = render_tip_slide_overlay(tip=tip, stage=stage_idx, get_font_fn=self.frame_gen.get_font)
@@ -507,7 +522,9 @@ class GoldBonusShortsEngine:
             video_path, meta = self.build_coins_video(coins_data, out_file)
             bonus_type = "coins_turkey"
         else:
-            tip_idx = (date.today().toordinal() // 2) % len(GOLD_TIPS)
+            week_num = date.today().toordinal() // 7
+            slot = 0 if date.today().weekday() < 2 else 1
+            tip_idx = (week_num * 2 + slot) % len(GOLD_TIPS)
             tip = GOLD_TIPS[tip_idx]
             out_file = OUTPUT_DIR / f"gold_tip_{tip['id']}_{today_code}.mp4"
             logger.info(f"💡 بدء إنتاج شورتس المعلومة الذهبية ({tip['id']})...")
