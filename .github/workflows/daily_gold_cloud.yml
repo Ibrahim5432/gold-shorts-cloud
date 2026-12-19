@@ -107,7 +107,8 @@ jobs:
               }
             } catch {}
           }
-          $needBonusYt = $bonusEnabled -and ($hour -ge $bonusHour) -and (-not $bonusYt)
+          $bonusDayOk = ($now.DayOfWeek.ToString() -in @("Monday", "Thursday"))
+          $needBonusYt = $bonusEnabled -and $bonusDayOk -and ($hour -ge $bonusHour) -and (-not $bonusYt)
           $needYt = (($hour -ge 12) -and (-not $trYt)) -or (($hour -ge 13) -and (-not $syYt)) -or $needBonusYt
           $needTt = (($hour -ge 12) -and (-not $trTt)) -or (($hour -ge 13) -and (-not $syTt))
           if ($needYt -or $needTt) {
@@ -186,7 +187,7 @@ jobs:
           MANUAL_COUNTRY: ${{ github.event.inputs.country }}
         run: |
           python -m pip install --upgrade pip
-          pip install numpy lxml imageio-ffmpeg requests beautifulsoup4 pillow arabic-reshaper python-bidi pyyaml google-api-python-client google-auth-oauthlib google-auth-httplib2 playwright
+          pip install numpy lxml imageio-ffmpeg requests beautifulsoup4 pillow arabic-reshaper python-bidi pyyaml google-api-python-client google-auth-oauthlib google-auth-httplib2 playwright edge-tts
           if ($env:TT_METHOD -ne "buffer" -or $env:MANUAL_COUNTRY -eq "check") {
             playwright install chromium
           }
