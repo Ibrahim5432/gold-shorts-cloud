@@ -1167,20 +1167,36 @@ def prepare_youtube_video(
     country_code: str,
     duration: float = 15.0,
 ) -> Path:
-    """تجهيز نسخة يوتيوب شورتس المحسّنة (15 ثانية بخلفية ذهبية متحركة + تدرّج متأني + شارة الفرق، بدون تعليق صوتي)"""
+    """تجهيز نسخة يوتيوب شورتس (ظهور سريع للعيارات خلال ~1.05s + خلفية ذهبية + تعليق صوتي عربي مألوف)"""
+    from voiceover_manager import build_daily_price_script, build_youtube_audio_with_voice
+
     yt_cfg = config.get("youtube", {})
-    audio_path = audio_mgr.get_audio_path(duration, TEMP_DIR)
+    prev_prices = get_effective_prev_prices(country_code, prices)
+    change_info = compute_daily_change(country_code, prices, prev_prices)
+    direction = change_info["direction"] if change_info else None
+
+    base_music = audio_mgr.get_audio_path(duration, TEMP_DIR)
+    vo_script = build_daily_price_script(country_code, prices, direction=direction)
+    audio_path = build_youtube_audio_with_voice(
+        config=config,
+        ffmpeg_bin=assembler.find_ffmpeg(),
+        music_path=base_music,
+        script_text=vo_script,
+        duration=duration,
+        out_tag=f"{country_code}_{date.today().strftime('%Y%m%d')}",
+        temp_dir=TEMP_DIR,
+    )
+
     bg_files = sorted(TIKTOK_BG_DIR.glob("*.mp4")) if TIKTOK_BG_DIR.exists() else []
     use_video_bg = yt_cfg.get("video_background", True) and len(bg_files) > 0
 
     if use_video_bg:
-        prev_prices = get_effective_prev_prices(country_code, prices)
         country_offset = 1 if country_code == "syria" else 0
         # إزاحة بسيطة لاختيار خلفية أو زاوية مختلفة عن تيك توك في نفس اليوم
         bg_idx = (date.today().toordinal() * 2 + country_offset + 3) % len(bg_files)
         chosen_bg = bg_files[bg_idx]
         logger.info(
-            f"🎬 تجهيز نسخة يوتيوب شورتس ({duration:.0f} ثانية | خلفية {chosen_bg.name} | مقارنة الأمس={'نعم' if prev_prices else 'لا'})..."
+            f"🎬 تجهيز نسخة يوتيوب شورتس ({duration:.0f} ثانية | كشف سريع 1.05s | خلفية {chosen_bg.name} | مقارنة الأمس={'نعم' if prev_prices else 'لا'})..."
         )
         return assembler.assemble_cards_video_with_bg(
             frame_gen=frame_gen,
@@ -1192,7 +1208,7 @@ def prepare_youtube_video(
             duration=duration,
             country_code=country_code,
             prev_prices=prev_prices,
-            step_durations=[1.15, 1.15, 1.45, 1.15],
+            step_durations=[0.25, 0.25, 0.30, 0.25],
         )
 
     total_frames = int(assembler.fps * duration)
