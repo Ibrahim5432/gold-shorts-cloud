@@ -81,6 +81,8 @@ def main():
     bonus_cfg = cfg.get("bonus_shorts", {})
     bonus_enabled = bool(bonus_cfg.get("enabled", True)) and bool(bonus_cfg.get("youtube", True))
     bonus_hour = int(bonus_cfg.get("publish_hour", 19))
+    allowed_weekdays = bonus_cfg.get("allowed_weekdays")
+    bonus_day_ok = (allowed_weekdays is None) or (now.weekday() in [int(w) for w in allowed_weekdays])
 
     run_yt = platform in ("all", "youtube")
     run_tt = platform in ("all", "tiktok")
@@ -91,7 +93,7 @@ def main():
     need_syria = (run_yt and (force or (now.hour >= 13 and not sy_yt_done))) or (
         run_tt and (force or (now.hour >= 13 and not sy_tt_done))
     )
-    need_bonus = bonus_enabled and run_yt and (force or (now.hour >= bonus_hour and not bonus_yt_done))
+    need_bonus = bonus_enabled and run_yt and (force or (bonus_day_ok and now.hour >= bonus_hour and not bonus_yt_done))
 
     if not need_turkey and not need_syria and not need_bonus:
         return
@@ -202,10 +204,11 @@ def main():
             except Exception as e:
                 logger.error(f"❌ خطأ في مهمة سوريا: {e}")
 
-        # 3. فيديو القيمة المضافة لليوتيوب شورتس (الليرات الذهبية أو نصيحة ذهبية - الساعة 19:00 مساءً)
+        # 3. فيديو القيمة المضافة لليوتيوب شورتس (مرتين أسبوعياً الاثنين والخميس الساعة 19:00)
         now = datetime.now()
         bonus_yt_done = bool(today_status.get("bonus_yt", False))
-        want_bonus_yt = bonus_enabled and run_yt and (force or (now.hour >= bonus_hour and not bonus_yt_done))
+        bonus_day_ok = (allowed_weekdays is None) or (now.weekday() in [int(w) for w in allowed_weekdays])
+        want_bonus_yt = bonus_enabled and run_yt and (force or (bonus_day_ok and now.hour >= bonus_hour and not bonus_yt_done))
         if want_bonus_yt:
             logger.info("=" * 60)
             logger.info(f"✨ بدء مهمة شورتس القيمة المضافة لليوتيوب ليوم {today_key}")
