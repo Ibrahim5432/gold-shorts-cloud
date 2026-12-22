@@ -1050,5 +1050,25 @@
     "bonus_yt_time": "19:01:59",
     "bonus_yt_url": "https://youtube.com/shorts/asSGop0WQzI",
     "bonus_type": "gold_tip:turkish_coins_guide"
+  },
+  "2026-12-22": {
+    "turkey_prices": {
+      "date": "2026/12/22",
+      "24k": 6065.45,
+      "22k": 5658.8,
+      "21k": 5307.27,
+      "18k": 4549.09,
+      "ounce_usd": 3603.72,
+      "source": "kapalicarsi"
+    },
+    "turkey_yt": true,
+    "turkey_yt_time": "12:01:35",
+    "turkey_yt_url": "https://youtube.com/shorts/6fDITyBMY_4",
+    "turkey_tg_msg_id": 58,
+    "turkey_tt": true,
+    "turkey": true,
+    "turkey_time": "12:02:41",
+    "turkey_tt_time": "12:02:41",
+    "turkey_tt_url": "https://tiktok.com/@as3aral/video/7722051010134347014"
   }
 }
