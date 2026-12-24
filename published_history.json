@@ -1143,6 +1143,23 @@
     "turkey": true,
     "turkey_time": "12:02:45",
     "turkey_tt_time": "12:02:45",
-    "turkey_tt_url": "https://tiktok.com/@as3aral/video/7722793219792129281"
+    "turkey_tt_url": "https://tiktok.com/@as3aral/video/7722793219792129281",
+    "syria_prices": {
+      "date": "2026/12/24",
+      "24k": 16920.0,
+      "22k": 15498.0,
+      "21k": 14805.0,
+      "18k": 12690.0,
+      "ounce_usd": 3654.58
+    },
+    "syria_yt": true,
+    "syria_yt_time": "13:01:51",
+    "syria_yt_url": "https://youtube.com/shorts/6ve-khLktF0",
+    "syria_tg_msg_id": 63,
+    "syria_tt": true,
+    "syria": true,
+    "syria_time": "13:03:13",
+    "syria_tt_time": "13:03:13",
+    "syria_tt_url": "https://tiktok.com/@as3aral/video/7722808793188388148"
   }
 }
