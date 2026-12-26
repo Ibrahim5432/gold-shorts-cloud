@@ -34,13 +34,13 @@ youtube:
   # تفعيل الخلفية المتحركة + شارة الفرق اليومي + العناوين الجذابة + ظهور سريع للعيارات (1.05s)
   video_background: true
   use_dynamic_titles: true
-  # التعليق الصوتي العربي المألوف (ليث — ar-SY-LaithNeural) مدمج بخلفية موسيقية هادئة
+  # التعليق الصوتي العربي الإخباري الواضح (حامد — ar-SA-HamedNeural) بسرعة طبيعية وصوت نقي بدون تداخل مع الأناشيد
   voiceover:
     enabled: true
-    voice: "ar-SY-LaithNeural"
-    rate: "+14%"
-    music_volume: 0.14
-    voice_volume: 1.18
+    voice: "ar-SA-HamedNeural"
+    rate: "+8%"
+    music_volume: 0.0
+    voice_volume: 1.20
 
 # --- فيديوهات القيمة المضافة لليوتيوب شورتس (مرتين أسبوعياً لتجنب التكرار وتجميد المشاهدات) ---
 bonus_shorts:
