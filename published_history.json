@@ -1354,5 +1354,25 @@
     "syria_time": "13:02:41",
     "syria_tt_time": "13:02:41",
     "syria_tt_url": "https://tiktok.com/@as3aral/video/7724664026269093141"
+  },
+  "2026-12-30": {
+    "turkey_prices": {
+      "date": "2026/12/30",
+      "24k": 5989.98,
+      "22k": 5588.15,
+      "21k": 5241.23,
+      "18k": 4492.48,
+      "ounce_usd": 3554.72,
+      "source": "kapalicarsi"
+    },
+    "turkey_yt": true,
+    "turkey_yt_time": "12:01:30",
+    "turkey_yt_url": "https://youtube.com/shorts/eXuVUgbA_UY",
+    "turkey_tg_msg_id": 74,
+    "turkey_tt": true,
+    "turkey": true,
+    "turkey_time": "12:02:43",
+    "turkey_tt_time": "12:02:43",
+    "turkey_tt_url": "https://tiktok.com/@as3aral/video/7725019717840243988"
   }
 }
