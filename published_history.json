@@ -1469,5 +1469,25 @@
     "syria_time": "13:03:19",
     "syria_tt_time": "13:03:19",
     "syria_tt_url": "https://tiktok.com/@as3aral/video/7725777454530514197"
+  },
+  "2027-01-02": {
+    "turkey_prices": {
+      "date": "2027/01/02",
+      "24k": 6080.26,
+      "22k": 5672.68,
+      "21k": 5320.23,
+      "18k": 4560.2,
+      "ounce_usd": 3578.52,
+      "source": "kapalicarsi"
+    },
+    "turkey_yt": true,
+    "turkey_yt_time": "12:01:36",
+    "turkey_yt_url": "https://youtube.com/shorts/ChV4CqWa4Yw",
+    "turkey_tg_msg_id": 80,
+    "turkey_tt": true,
+    "turkey": true,
+    "turkey_time": "12:03:26",
+    "turkey_tt_time": "12:03:26",
+    "turkey_tt_url": "https://tiktok.com/@as3aral/video/7726133018766691605"
   }
 }
